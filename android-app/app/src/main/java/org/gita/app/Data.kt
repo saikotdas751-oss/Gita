@@ -10,6 +10,9 @@ data class Verse(val chapter: Int, val verse: Int, val sanskrit: String, val pro
 
 @Dao interface VerseDao {
     @Query("SELECT * FROM verses WHERE chapter = :c ORDER BY verse") suspend fun chapter(c: Int): List<Verse>
+    @Query("SELECT * FROM verses ORDER BY chapter, verse") suspend fun all(): List<Verse>
+    @Query("SELECT * FROM verses WHERE sanskrit LIKE :q OR translation LIKE :q OR explanation LIKE :q OR pronunciation LIKE :q ORDER BY chapter, verse LIMIT 50")
+    suspend fun search(q: String): List<Verse>
     @Query("SELECT COUNT(*) FROM verses") suspend fun count(): Int
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(v: List<Verse>)
 }

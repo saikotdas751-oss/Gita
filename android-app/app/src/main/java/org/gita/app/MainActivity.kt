@@ -36,17 +36,40 @@ class MainActivity : ComponentActivity() {
                 background = Color(0xFF17120D), surface = Color(0xFF241B13), primary = Color(0xFFD6B36A),
                 onPrimary = Color(0xFF17120D), onBackground = Color(0xFFFFF5E5), onSurface = Color(0xFFFFF5E5))) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    var tab by rememberSaveable { mutableIntStateOf(0) }
                     var chapter by rememberSaveable { mutableIntStateOf(0) }
                     var ready by remember { mutableStateOf(false) }
+                    val prefs = remember { getSharedPreferences("reader", MODE_PRIVATE) }
                     LaunchedEffect(Unit) { seed(applicationContext, db.verses()); ready = true }
-                    if (chapter == 0 || !ready) Chapters { chapter = it }
-                    else { BackHandler { chapter = 0 }; Reader(chapter) }
+                    fun open(c: Int, v: Int? = null) {
+                        if (v != null) prefs.edit().putInt("v$c", v).apply()
+                        prefs.edit().putInt("lastChapter", c).apply()
+                        chapter = c
+                    }
+                    Scaffold(bottomBar = {
+                        NavigationBar {
+                            listOf("হোম" to "⌂", "গীতা" to "ॐ", "খোঁজ" to "⌕", "সংগ্রহ" to "★").forEachIndexed { i, (label, icon) ->
+                                NavigationBarItem(tab == i, { tab = i; chapter = 0 }, { Text(icon, fontSize = 20.sp) }, label = { Text(label) })
+                            }
+                        }
+                    }) { pad ->
+                        Box(Modifier.padding(pad)) {
+                            if (!ready) CircularProgressIndicator()
+                            else if (chapter != 0) { BackHandler { chapter = 0 }; Reader(chapter) }
+                            else when (tab) {
+                                0 -> Home(db.verses(), prefs, ::open)
+                                1 -> Chapters { open(it) }
+                                2 -> Search(db.verses(), ::open)
+                                else -> Library(db.verses(), prefs, ::open)
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 
-    @Composable fun Chapters(open: (Int) -> Unit) = LazyColumn(Modifier.safeDrawingPadding().padding(16.dp)) {
+    @Composable fun Chapters(open: (Int) -> Unit) = LazyColumn(Modifier.padding(16.dp)) {
         item { Text("শ্রীমদ্ভগবদ্গীতা", fontSize = 28.sp, color = MaterialTheme.colorScheme.primary) }
         items(18) { i ->
             Card(Modifier.fillMaxWidth().padding(top = 12.dp).clickable { open(i + 1) }) {
@@ -61,23 +84,37 @@ class MainActivity : ComponentActivity() {
     @Composable fun Reader(chapter: Int) {
         val prefs = remember { getSharedPreferences("reader", MODE_PRIVATE) }
         var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
-        var index by rememberSaveable(chapter) { mutableIntStateOf(prefs.getInt("last$chapter", 0)) }
+        var number by rememberSaveable(chapter) { mutableIntStateOf(prefs.getInt("v$chapter", 1)) }
+        var size by remember { mutableFloatStateOf(prefs.getFloat("size", 18f)) }
+        var saved by remember { mutableStateOf(favorites(prefs)) }
         val verses by produceState<List<Verse>?>(null, chapter) { value = db.verses().chapter(chapter) }
         val list = verses ?: return
-        Column(Modifier.safeDrawingPadding().padding(16.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Row { modes.forEachIndexed { i, label ->
                 FilterChip(mode == i, { mode = i; prefs.edit().putInt("mode", i).apply() }, { Text(label) }, Modifier.padding(end = 8.dp))
             } }
             if (list.isEmpty()) { Text("এই অধ্যায়ের যাচাইকৃত পাঠ এখনো যোগ করা হয়নি।"); return@Column }
-            val i = index.coerceIn(list.indices)
+            val i = list.indexOfFirst { it.verse == number }.coerceAtLeast(0)
             val v = list[i]
-            fun go(n: Int) { index = n; prefs.edit().putInt("last$chapter", n).apply() }
+            fun go(n: Int) { number = list[n].verse; prefs.edit().putInt("v$chapter", number).apply() }
+            val id = "${v.chapter}.${v.verse}"
+            fun resize(d: Float) { size = (size + d).coerceIn(14f, 30f); prefs.edit().putFloat("size", size).apply() }
+            Row {
+                TextButton({
+                    saved = if (id in saved) saved - id else saved + id
+                    prefs.edit().putStringSet("favorites", saved).apply()
+                }) { Text(if (id in saved) "★" else "☆") }
+                TextButton({ copy(v) }) { Text("কপি") }
+                TextButton({ share(v) }) { Text("শেয়ার") }
+                TextButton({ resize(-2f) }) { Text("অ−") }
+                TextButton({ resize(2f) }) { Text("অ+") }
+            }
             key(i) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Text("${bn(v.chapter)}.${bn(v.verse)}", color = MaterialTheme.colorScheme.primary)
                     val parts = if (mode == 1) listOf(v.sanskrit, v.pronunciation, v.translation, v.explanation)
                         else listOf(v.translation, v.explanation)
-                    parts.forEach { Text(it, Modifier.padding(top = 16.dp), fontSize = 18.sp, lineHeight = 30.sp) }
+                    parts.forEach { Text(it, Modifier.padding(top = 16.dp), fontSize = size.sp, lineHeight = (size * 1.65f).sp) }
                     Text("${v.source} (${v.license})", Modifier.padding(top = 24.dp), fontSize = 12.sp)
                 }
             }

@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "org.gita.app"; compileSdk = 34
-    defaultConfig { applicationId = "org.gita.app"; minSdk = 24; targetSdk = 34; versionCode = 1; versionName = "0.1" }
+    defaultConfig { applicationId = "org.gita.app"; minSdk = 24; targetSdk = 34; versionCode = 2; versionName = "0.2" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
