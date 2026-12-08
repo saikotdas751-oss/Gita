@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Scaffold(bottomBar = {
                         NavigationBar {
-                            listOf("হোম" to "⌂", "গীতা" to "ॐ", "খোঁজ" to "⌕", "সংগ্রহ" to "★").forEachIndexed { i, (label, icon) ->
+                            listOf("হোম" to "⌂", "গীতা" to "ॐ", "মন্ত্র" to "❀", "খোঁজ" to "⌕", "সংগ্রহ" to "★").forEachIndexed { i, (label, icon) ->
                                 NavigationBarItem(tab == i, { tab = i; chapter = 0 }, { Text(icon, fontSize = 20.sp) }, label = { Text(label) })
                             }
                         }
@@ -59,7 +59,8 @@ class MainActivity : ComponentActivity() {
                             else when (tab) {
                                 0 -> Home(db.verses(), prefs, ::open)
                                 1 -> Chapters { open(it) }
-                                2 -> Search(db.verses(), ::open)
+                                2 -> Devotion()
+                                3 -> Search(db.verses(), ::open)
                                 else -> Library(db.verses(), prefs, ::open)
                             }
                         }

@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() { return request.auth != null && request.auth.uid == 'YOUR_ADMIN_UID'; }
+    function valid() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title','deity','category','sanskrit','pronunciation','meaning','text','attribution','source','published'])
+        && d.title is string && d.title.size() > 0 && d.published is bool;
+    }
+    match /mantras/{id} {
+      allow read: if admin() || resource.data.published == true;
+      allow create, update: if admin() && valid();
+      allow delete: if admin();
+    }
+    match /quotes/{id} {
+      allow read: if admin() || resource.data.published == true;
+      allow create, update: if admin() && valid() && request.resource.data.source is string && request.resource.data.source.size() > 0;
+      allow delete: if admin();
+    }
+  }
+}

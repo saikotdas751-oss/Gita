@@ -7,3 +7,10 @@ then run `python3 scripts/validate.py <file>`. After first install, clear app da
 
 Not yet done: Gradle wrapper, splash, tests,
 mantras, quotes, wallpapers, Firebase, admin web.
+
+## Phases 3-4: mantras, quotes, admin
+1. Create a Firebase project, enable Firestore and Email/Password sign-in, and create one user.
+2. Put that user's UID in firebase/firestore.rules and admin-web/.env (copy .env.example).
+3. Set PROJECT_ID in Devotion.kt.
+4. In admin-web: `npm install && npm run build`, then from the root: `firebase deploy`.
+Still pending: wallpapers, other admin managers, audit logs, App Check, automatic sync, tests.
